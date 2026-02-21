@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeepDetect — AI Content Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <nav>
+    <div class="logo" onclick="go('upload')">Deep<em>Detect</em></div>
+    <div class="nav-pills">
+      <button class="pill active" data-s="upload" onclick="go('upload')">Upload</button>
+      <button class="pill" data-s="analysis" onclick="go('analysis')">Analysis</button>
+      <button class="pill" data-s="results" onclick="go('results')">Results</button>
+      <button class="pill" data-s="breakdown" onclick="go('breakdown')">Breakdown</button>
+      <button class="pill" data-s="education" onclick="go('education')">Education</button>
+      <button class="pill" data-s="dashboard" onclick="go('dashboard')">Dashboard</button>
+      <button class="pill" data-s="api" onclick="go('api')">API</button>
+    </div>
+    <div class="status-led"><span class="led"></span>System ready</div>
+  </nav>
+  <main>
+
+    <!-- ══ UPLOAD ══ -->
+    <section class="screen active" id="screen-upload">
+      <div style="margin-bottom:1.5rem">
+        <div class="badge-small">Multi-modal · v1.0 · HackHive 2.0</div>
+        <h1>Verify AI-generated<br>content instantly.</h1>
+        <p class="lead">Upload any file or paste a URL — our four-module engine returns a calibrated confidence score,
+          plain-language artifact breakdown, and self-verification tips.</p>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab active" onclick="switchTab(this,'tab-file')">File Upload</button>
+        <button class="tab" onclick="switchTab(this,'tab-url')">Paste URL</button>
+        <button class="tab" onclick="switchTab(this,'tab-text')">Paste Text</button>
+      </div>
+
+      <div id="tab-file" class="tab-pane active">
+        <div class="drop-zone card" id="dropZone" onclick="document.getElementById('fi').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)">
+          <div class="drop-icon">↑</div>
+          <h2>Drop a file to analyse</h2>
+          <p>JPG, PNG, MP3, WAV, TXT, PDF — up to 50 MB</p>
+          <div class="chips">
+            <button class="chip on">Image</button>
+            <button class="chip">Video</button>
+            <button class="chip">Audio</button>
+            <button class="chip">Text</button>
+          </div>
+          <div class="row" style="justify-content:center;margin-top:0">
+            <button class="btn btn-p" onclick="event.stopPropagation();runDemo()">Run demo</button>
+            <button class="btn btn-s" onclick="event.stopPropagation()">Browse files</button>
+          </div>
+          <input type="file" id="fi" style="display:none" onchange="runDemo()" />
+        </div>
+      </div>
+
+      <div id="tab-url" class="tab-pane">
+        <div class="card">
+          <p class="lbl" style="margin-bottom:.6rem">Enter URL to analyse page content</p>
+          <input class="url-input" type="url" id="urlInput" placeholder="https://example.com/article" />
+          <p style="font-size:.74rem;color:var(--muted);margin-bottom:.75rem">We will fetch the page text and run our
+            text-perplexity analyser on the content.</p>
+          <button class="btn btn-p" onclick="runDemo()">Analyse URL</button>
+        </div>
+      </div>
+
+      <div id="tab-text" class="tab-pane">
+        <div class="card">
+          <p class="lbl" style="margin-bottom:.6rem">Paste text to analyse</p>
+          <textarea class="text-area" id="textInput"
+            placeholder="Paste any text here — article, email, report, social media post..."></textarea>
+          <div class="row" style="margin-top:.75rem">
+            <button class="btn btn-p" onclick="runDemo()">Analyse text</button>
+            <button class="btn btn-s" onclick="document.getElementById('textInput').value=''">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="feat-grid" style="margin-top:1.2rem">
+        <div class="feat card">
+          <div class="feat-ico">◈</div>
+          <h4>CNN Image Detection</h4>
+          <p>FFT spectral artifacts, noise floor modelling, channel correlation</p>
+        </div>
+        <div class="feat card">
+          <div class="feat-ico">◉</div>
+          <h4>MFCC Audio Analysis</h4>
+          <p>Voice-clone fingerprinting via pitch regularity and MFCC variance</p>
+        </div>
+        <div class="feat card">
+          <div class="feat-ico">◎</div>
+          <h4>Text Perplexity Score</h4>
+          <p>Entropy, burstiness, n-gram repetition, type-token ratio</p>
+        </div>
+        <div class="feat card">
+          <div class="feat-ico">◌</div>
+          <h4>Temporal Video Check</h4>
+          <p>Blink-rate and facial boundary inconsistency, frame-by-frame</p>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem">
+        <div class="lbl" style="margin-bottom:.6rem">Recent analyses</div>
+        <div class="hist-grid">
+          <div class="hist-item card" onclick="runDemo()">
+            <div class="hist-head"><span class="hist-file">face_portrait.jpg</span><span class="pct-badge pct-h">82%
+                AI</span></div>
+            <div class="hist-sub">Image · 2 min ago · 4 artifacts</div>
+          </div>
+          <div class="hist-item card" onclick="runDemo()">
+            <div class="hist-head"><span class="hist-file">press_release.txt</span><span class="pct-badge pct-m">61%
+                AI</span></div>
+            <div class="hist-sub">Text · 18 min ago · 2 artifacts</div>
+          </div>
+          <div class="hist-item card" onclick="runDemo()">
+            <div class="hist-head"><span class="hist-file">voice_memo.mp3</span><span class="pct-badge pct-l">24%
+                AI</span></div>
+            <div class="hist-sub">Audio · 1 hr ago · 0 artifacts</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ANALYSIS ══ -->
+    <section class="screen" id="screen-analysis">
+      <div style="margin-bottom:1.5rem">
+        <div class="lbl" style="margin-bottom:.35rem">Processing</div>
+        <h2>Running detection modules</h2>
+        <p class="lead" id="analysisSub">Initialising multi-modal analysis engine...</p>
+      </div>
+      <div class="mod-grid">
+        <div class="mod card">
+          <div class="mod-top">
+            <div>
+              <div class="mod-name">Image CNN</div>
+              <div class="mod-sub">FFT spectral · noise floor · channel correlation</div>
+            </div>
+            <div class="mod-pct" id="pct-image">0%</div>
+          </div>
+          <div class="track">
+            <div class="bar" id="bar-image"></div>
+          </div>
+          <div class="mod-st" id="st-image">Waiting...</div>
+        </div>
+        <div class="mod card">
+          <div class="mod-top">
+            <div>
+              <div class="mod-name">Audio MFCC</div>
+              <div class="mod-sub">Librosa · pitch · ZCR · silence ratio</div>
+            </div>
+            <div class="mod-pct" id="pct-audio">0%</div>
+          </div>
+          <div class="track">
+            <div class="bar" id="bar-audio"></div>
+          </div>
+          <div class="mod-st" id="st-audio">Waiting...</div>
+        </div>
+        <div class="mod card">
+          <div class="mod-top">
+            <div>
+              <div class="mod-name">Text Perplexity</div>
+              <div class="mod-sub">Entropy · burstiness · n-gram · TTR</div>
+            </div>
+            <div class="mod-pct" id="pct-text">0%</div>
+          </div>
+          <div class="track">
+            <div class="bar" id="bar-text"></div>
+          </div>
+          <div class="mod-st" id="st-text">Waiting...</div>
+        </div>
+        <div class="mod card">
+          <div class="mod-top">
+            <div>
+              <div class="mod-name">Video Temporal</div>
+              <div class="mod-sub">Frame sampling · blink-rate · landmarks</div>
+            </div>
+            <div class="mod-pct" id="pct-video">0%</div>
+          </div>
+          <div class="track">
+            <div class="bar" id="bar-video"></div>
+          </div>
+          <div class="mod-st" id="st-video">Waiting...</div>
+        </div>
+      </div>
+      <div class="card"
+        style="margin-top:1rem;padding:.85rem 1.1rem;font-size:.78rem;color:var(--muted);line-height:1.7">
+        DeepDetect uses statistical frequency-domain analysis and NLP signal scoring. No files are stored after analysis
+        — all processing is done in-memory and discarded immediately.
+      </div>
+    </section>
+
+    <!-- ══ RESULTS ══ -->
+    <section class="screen" id="screen-results">
+      <div style="margin-bottom:1.2rem">
+        <div class="lbl" style="margin-bottom:.3rem">Detection complete</div>
+        <h2>Analysis results</h2>
+      </div>
+      <div class="res-layout">
+        <div class="gauge-wrap">
+          <div class="lbl" style="margin-bottom:.65rem">Confidence Score</div>
+          <svg class="gsv" viewBox="0 0 185 185">
+            <circle class="gtrack" cx="92.5" cy="92.5" r="78" />
+            <circle class="garc" id="gaugeFill" cx="92.5" cy="92.5" r="78" />
+            <text class="gnum" id="gaugeNum" x="92.5" y="88" text-anchor="middle" dominant-baseline="middle">0%</text>
+            <text class="gtag" x="92.5" y="112" text-anchor="middle">AI probability</text>
+          </svg>
+          <div style="font-size:.68rem;color:var(--muted);margin-top:.4rem;line-height:1.6"><span
+              style="color:var(--ok)">●</span> 0–35 Real &nbsp;<span style="color:var(--warn)">●</span> 36–70 Suspicious
+            &nbsp;<span style="color:var(--bad)">●</span> 71+ AI</div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="lbl" style="margin-bottom:.5rem">Verdict</div>
+            <div class="verdict v-ai" id="verdictLabel">AI GENERATED</div>
+            <p style="font-size:.82rem;color:var(--muted);line-height:1.7">Multi-modal analysis detected strong
+              AI-generation signals. Confidence: <strong style="color:var(--text)">82%</strong> — above the flagging
+              threshold of 60%.</p>
+            <div class="lbl" style="margin-top:1rem;margin-bottom:.65rem">Per-module scores</div>
+            <div class="sc-rows">
+              <div class="sc-row"><span class="sc-lbl">Image</span>
+                <div class="sc-track">
+                  <div class="sc-fill" id="sf-image" style="width:0%;background:var(--bad)"></div>
+                </div><span class="sc-val" id="sv-image" style="color:var(--bad)">87%</span>
+              </div>
+              <div class="sc-row"><span class="sc-lbl">Audio</span>
+                <div class="sc-track">
+                  <div class="sc-fill" id="sf-audio" style="width:0%;background:var(--muted)"></div>
+                </div><span class="sc-val" id="sv-audio" style="color:var(--muted)">N/A</span>
+              </div>
+              <div class="sc-row"><span class="sc-lbl">Text</span>
+                <div class="sc-track">
+                  <div class="sc-fill" id="sf-text" style="width:0%;background:var(--muted)"></div>
+                </div><span class="sc-val" id="sv-text" style="color:var(--muted)">N/A</span>
+              </div>
+              <div class="sc-row"><span class="sc-lbl">Video</span>
+                <div class="sc-track">
+                  <div class="sc-fill" id="sf-video" style="width:0%;background:var(--muted)"></div>
+                </div><span class="sc-val" id="sv-video" style="color:var(--muted)">N/A</span>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-p" onclick="go('breakdown')">View breakdown</button>
+              <button class="btn btn-s" onclick="downloadReport()">Export report</button>
+              <button class="btn btn-s" onclick="copyLink()">Share</button>
+              <button class="btn btn-s" onclick="go('upload')">Analyse another</button>
+            </div>
+          </div>
+          <div class="export-box" id="exportPreview" style="display:none">
+            <strong style="color:var(--text)">Report preview</strong><br>
+            File: face_portrait.jpg | Type: Image | Score: 82% AI Generated<br>
+            Artifacts: Spectral Checkerboard (HIGH), Noise Floor (HIGH), Eye Asymmetry (MED), Skin Texture (MED)<br>
+            Analysed: 22 Feb 2026 03:19 IST | Model: DeepDetect v1.0
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BREAKDOWN ══ -->
+    <section class="screen" id="screen-breakdown">
+      <div style="margin-bottom:1.2rem">
+        <div class="lbl" style="margin-bottom:.3rem">Artifact breakdown</div>
+        <h2>Detected signals — plain language</h2>
+      </div>
+      <div class="bk-grid">
+        <div>
+          <div class="lbl" style="margin-bottom:.55rem">Content + Grad-CAM overlay</div>
+          <div class="card" style="padding:.7rem">
+            <div class="mock-img">
+              <div class="face"></div>
+              <div class="heat"
+                style="width:70px;height:70px;top:17%;left:25%;background:radial-gradient(circle,rgba(217,79,79,.55) 0%,transparent 70%)">
+              </div>
+              <div class="heat"
+                style="width:46px;height:46px;top:35%;left:53%;background:radial-gradient(circle,rgba(217,79,79,.4) 0%,transparent 70%);animation-delay:.9s">
+              </div>
+              <div class="heat"
+                style="width:50px;height:36px;top:52%;left:18%;background:radial-gradient(circle,rgba(217,162,51,.4) 0%,transparent 70%);animation-delay:1.6s">
+              </div>
+            </div>
+            <p class="img-fn">Grad-CAM heatmap — red zones = highest manipulation probability</p>
+          </div>
+          <div class="card" style="margin-top:.8rem;padding:0">
+            <table>
+              <thead>
+                <tr>
+                  <th>Attribute</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--muted)">Detection model</td>
+                  <td>CNNDetection (Wang et al., 2020)</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--muted)">Visualisation</td>
+                  <td>Grad-CAM weighted heatmap</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--muted)">Overall confidence</td>
+                  <td style="color:var(--bad);font-weight:600">82% — AI Generated</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--muted)">Artifacts found</td>
+                  <td>4 (2 HIGH · 2 MEDIUM)</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--muted)">Processing time</td>
+                  <td>0.34 s</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--muted)">File size</td>
+                  <td>2.1 MB · 1024×1024 px</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="lbl" style="margin-bottom:.55rem">Artifact cards</div>
+          <div class="arts">
+            <div class="art card"><span class="sev sH">HIGH</span>
+              <div>
+                <div class="art-n">Spectral Checkerboard Artifact</div>
+                <div class="art-d">Fourier analysis detected elevated high-frequency energy — direct signature of GAN
+                  transposed-convolution upsampling (Durall 2020).</div>
+              </div>
+            </div>
+            <div class="art card"><span class="sev sH">HIGH</span>
+              <div>
+                <div class="art-n">Absent Camera Noise Floor</div>
+                <div class="art-d">Real photos contain Poisson-distributed photon shot noise from the image sensor. This
+                  image's noise floor is synthetically absent.</div>
+              </div>
+            </div>
+            <div class="art card"><span class="sev sM">MED</span>
+              <div>
+                <div class="art-n">Eye Reflection Asymmetry</div>
+                <div class="art-d">Catchlight reflections differ between eyes — GAN generators do not model global
+                  illumination physics consistently.</div>
+              </div>
+            </div>
+            <div class="art card"><span class="sev sM">MED</span>
+              <div>
+                <div class="art-n">Over-Smooth Skin Texture</div>
+                <div class="art-d">Local patch variance is unnaturally uniform in the facial region — GANs produce
+                  artificially pore-free, smooth skin.</div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-s" style="margin-top:.9rem;width:100%" onclick="go('education')">Learn to spot these
+            yourself →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ EDUCATION ══ -->
+    <section class="screen" id="screen-education">
+      <div style="margin-bottom:1.2rem">
+        <div class="lbl" style="margin-bottom:.3rem">Self-verification guide</div>
+        <h2>Spot deepfakes without tools</h2>
+      </div>
+      <div class="tip-grid">
+        <div class="tip card">
+          <div class="tip-ico">◎</div>
+          <h3>Check the eyes</h3>
+          <p>Look for mismatched catchlights in both eyes. GANs don't model global illumination, producing asymmetric
+            reflections no real camera would capture.</p>
+        </div>
+        <div class="tip card">
+          <div class="tip-ico">✋</div>
+          <h3>Count the fingers</h3>
+          <p>Diffusion models regularly produce hands with wrong finger count, fused digits, or extra joints. Zoom into
+            any hands — it's the fastest manual check.</p>
+        </div>
+        <div class="tip card">
+          <div class="tip-ico">⊡</div>
+          <h3>Check hard edges</h3>
+          <p>Hair strands, glasses frames, and jewellery boundaries are non-physically blurred in AI images —
+            inconsistent with any real lens depth-of-field.</p>
+        </div>
+        <div class="tip card">
+          <div class="tip-ico">🎵</div>
+          <h3>Listen for pitch</h3>
+          <p>Cloned voices are too consistent in pitch. In real speech, intonation varies naturally with emotion. An
+            unnaturally smooth pitch contour is a red flag.</p>
+        </div>
+        <div class="tip card">
+          <div class="tip-ico">✍</div>
+          <h3>Read for burstiness</h3>
+          <p>AI text uses vocabulary uniformly across a document. Human writing clusters topics — early paragraphs use
+            specific words that don't reappear later.</p>
+        </div>
+        <div class="tip card">
+          <div class="tip-ico">🎬</div>
+          <h3>Watch the blinks</h3>
+          <p>Early deepfake videos blinked too rarely. Modern models overcorrect. Irregular blink patterns (too fast,
+            too slow, or absent) indicate video manipulation.</p>
+        </div>
+      </div>
+      <div class="quiz card">
+        <h3 style="margin-bottom:1.1rem;font-size:.92rem">Quick quiz — test your knowledge</h3>
+        <div class="q-wrap">
+          <div class="q-t">Q1. What frequency artifact is most diagnostic of GAN images?</div>
+          <div class="opts"><button class="opt" onclick="ans(this,false)">A. Reduced low-frequency
+              energy</button><button class="opt" onclick="ans(this,true)">B. Elevated high-frequency energy from
+              transposed-convolution upsampling</button><button class="opt" onclick="ans(this,false)">C. Missing RGB
+              channel information</button></div>
+        </div>
+        <div class="q-wrap">
+          <div class="q-t">Q2. Why does DeepDetect output a probability score instead of a binary label?</div>
+          <div class="opts"><button class="opt" onclick="ans(this,true)">A. Detection is probabilistic — false positives
+              exist for even state-of-the-art models</button><button class="opt" onclick="ans(this,false)">B. The model
+              is not accurate enough for a binary decision</button><button class="opt" onclick="ans(this,false)">C. To
+              reduce computation time</button></div>
+        </div>
+        <div class="q-wrap">
+          <div class="q-t">Q3. What technique does DeepDetect use to localise the fake region in an image?</div>
+          <div class="opts"><button class="opt" onclick="ans(this,false)">A. Edge detection threshold</button><button
+              class="opt" onclick="ans(this,true)">B. Grad-CAM — gradient-weighted class activation
+              mapping</button><button class="opt" onclick="ans(this,false)">C. Random colour overlay</button></div>
+        </div>
+        <button class="btn btn-s btn-sm" style="margin-top:.75rem" onclick="go('upload')">← Analyse another
+          file</button>
+      </div>
+    </section>
+
+    <!-- ══ DASHBOARD ══ -->
+    <section class="screen" id="screen-dashboard">
+      <div style="margin-bottom:1.2rem">
+        <div class="lbl" style="margin-bottom:.3rem">Analytics</div>
+        <h2>Platform dashboard</h2>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat card">
+          <div class="stat-v">1,247</div>
+          <div class="stat-l">Total files analysed</div>
+        </div>
+        <div class="stat card">
+          <div class="stat-v" style="color:var(--bad)">68%</div>
+          <div class="stat-l">Flagged as AI generated</div>
+        </div>
+        <div class="stat card">
+          <div class="stat-v" style="color:var(--ok)">0.34s</div>
+          <div class="stat-l">Avg. analysis time</div>
+        </div>
+        <div class="stat card">
+          <div class="stat-v">99.7%</div>
+          <div class="stat-l">Uptime (30 days)</div>
+        </div>
+      </div>
+
+      <div class="type-grid" style="margin-bottom:1.2rem">
+        <div class="card">
+          <div class="lbl" style="margin-bottom:.75rem">Detection by file type</div>
+          <div class="chart-row"><span class="chart-lbl">Image</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="68%"></div>
+            </div><span class="chart-val">68%</span>
+          </div>
+          <div class="chart-row"><span class="chart-lbl">Text</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="81%"></div>
+            </div><span class="chart-val">81%</span>
+          </div>
+          <div class="chart-row"><span class="chart-lbl">Audio</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="42%"></div>
+            </div><span class="chart-val">42%</span>
+          </div>
+          <div class="chart-row"><span class="chart-lbl">Video</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="57%"></div>
+            </div><span class="chart-val">57%</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="lbl" style="margin-bottom:.75rem">Analyses by type (volume)</div>
+          <div class="chart-row"><span class="chart-lbl">Image</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="45%"></div>
+            </div><span class="chart-val">562</span>
+          </div>
+          <div class="chart-row"><span class="chart-lbl">Text</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="31%"></div>
+            </div><span class="chart-val">387</span>
+          </div>
+          <div class="chart-row"><span class="chart-lbl">Audio</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="15%"></div>
+            </div><span class="chart-val">187</span>
+          </div>
+          <div class="chart-row"><span class="chart-lbl">Video</span>
+            <div class="chart-track">
+              <div class="chart-fill" style="width:0%" data-w="9%"></div>
+            </div><span class="chart-val">111</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="lbl" style="margin-bottom:.6rem">Recent activity log</div>
+        <table class="recent-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Type</th>
+              <th>Score</th>
+              <th>Verdict</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>face_portrait.jpg</td>
+              <td>Image</td>
+              <td style="color:var(--bad);font-weight:600">82%</td>
+              <td>AI Generated</td>
+              <td>2 min ago</td>
+            </tr>
+            <tr>
+              <td>press_release.txt</td>
+              <td>Text</td>
+              <td style="color:var(--warn);font-weight:600">61%</td>
+              <td>Suspicious</td>
+              <td>18 min ago</td>
+            </tr>
+            <tr>
+              <td>voice_memo.mp3</td>
+              <td>Audio</td>
+              <td style="color:var(--ok);font-weight:600">24%</td>
+              <td>Likely Real</td>
+              <td>1 hr ago</td>
+            </tr>
+            <tr>
+              <td>interview_clip.mp4</td>
+              <td>Video</td>
+              <td style="color:var(--bad);font-weight:600">77%</td>
+              <td>AI Generated</td>
+              <td>3 hrs ago</td>
+            </tr>
+            <tr>
+              <td>news_article.txt</td>
+              <td>Text</td>
+              <td style="color:var(--warn);font-weight:600">54%</td>
+              <td>Suspicious</td>
+              <td>5 hrs ago</td>
+            </tr>
+            <tr>
+              <td>headshot.png</td>
+              <td>Image</td>
+              <td style="color:var(--ok);font-weight:600">18%</td>
+              <td>Likely Real</td>
+              <td>Yesterday</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══ API ══ -->
+    <section class="screen" id="screen-api">
+      <div style="margin-bottom:1.2rem">
+        <div class="lbl" style="margin-bottom:.3rem">Developer access</div>
+        <h2>REST API documentation</h2>
+      </div>
+      <div class="api-grid">
+        <div>
+          <div class="card" style="margin-bottom:.9rem;padding:0">
+            <table class="ep-table">
+              <thead>
+                <tr>
+                  <th>Endpoint</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="method mGET">GET</span>/api/v1/health</td>
+                  <td>Health check, version</td>
+                </tr>
+                <tr>
+                  <td><span class="method mPOST">POST</span>/api/v1/analyze</td>
+                  <td>Analyse file (multipart)</td>
+                </tr>
+                <tr>
+                  <td><span class="method mPOST">POST</span>/api/v1/analyze/text</td>
+                  <td>Analyse raw text body</td>
+                </tr>
+                <tr>
+                  <td><span class="method mGET">GET</span>/api/docs</td>
+                  <td>Swagger UI</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="lbl" style="margin-bottom:.6rem">Request format</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>file</td>
+                  <td>File (multipart)</td>
+                  <td style="color:var(--ok)">Yes</td>
+                </tr>
+                <tr>
+                  <td>X-API-Key</td>
+                  <td>Header: string</td>
+                  <td style="color:var(--muted)">Optional</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card" style="margin-top:.9rem">
+            <div class="lbl" style="margin-bottom:.6rem">Response schema</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>confidence</td>
+                  <td>float [0–1]</td>
+                  <td>AI probability</td>
+                </tr>
+                <tr>
+                  <td>label</td>
+                  <td>string</td>
+                  <td>AI GENERATED / SUSPICIOUS / LIKELY REAL</td>
+                </tr>
+                <tr>
+                  <td>artifacts</td>
+                  <td>array</td>
+                  <td>Detected signals with severity</td>
+                </tr>
+                <tr>
+                  <td>features</td>
+                  <td>object</td>
+                  <td>Raw per-signal scores</td>
+                </tr>
+                <tr>
+                  <td>elapsed_seconds</td>
+                  <td>float</td>
+                  <td>Processing time</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="lang-tab">
+            <button class="lt on" onclick="switchLang(this,'lc-py')">Python</button>
+            <button class="lt" onclick="switchLang(this,'lc-curl')">cURL</button>
+            <button class="lt" onclick="switchLang(this,'lc-js')">JavaScript</button>
+          </div>
+          <div id="lc-py" class="tab-pane active">
+            <div class="code-block">import requests
+
+              resp = requests.post(
+              "http://localhost:8000/api/v1/analyze",
+              files={"file": open("image.jpg", "rb")}
+              )
+              data = resp.json()
+
+              print(f"Score : {data['confidence']*100:.0f}%")
+              print(f"Verdict: {data['label']}")
+              for a in data.get("artifacts", []):
+              print(f" [{a['severity']}] {a['name']}")</div>
+          </div>
+          <div id="lc-curl" class="tab-pane">
+            <div class="code-block">curl -X POST \
+              http://localhost:8000/api/v1/analyze \
+              -F "file=@image.jpg"</div>
+          </div>
+          <div id="lc-js" class="tab-pane">
+            <div class="code-block">const form = new FormData();
+              form.append("file", fileInput.files[0]);
+
+              const res = await fetch(
+              "http://localhost:8000/api/v1/analyze",
+              { method: "POST", body: form }
+              );
+              const data = await res.json();
+              console.log(data.confidence, data.label);</div>
+          </div>
+
+          <div class="card" style="margin-top:.9rem">
+            <div class="lbl" style="margin-bottom:.6rem">Rate limits &amp; pricing</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Tier</th>
+                  <th>Requests/day</th>
+                  <th>Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Free</td>
+                  <td>50</td>
+                  <td style="color:var(--ok)">₹0</td>
+                </tr>
+                <tr>
+                  <td>Pro</td>
+                  <td>5,000</td>
+                  <td>₹999/mo</td>
+                </tr>
+                <tr>
+                  <td>Enterprise</td>
+                  <td>Unlimited</td>
+                  <td>Custom</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card" style="margin-top:.9rem;padding:.9rem 1.1rem">
+            <div class="lbl" style="margin-bottom:.4rem">Your API Key (Demo)</div>
+            <div style="display:flex;align-items:center;gap:.6rem">
+              <code
+                style="font-family:'Fira Code',monospace;font-size:.78rem;color:var(--muted);flex:1">dd_live_kB9mXqPzA2sL1vRt7...</code>
+              <button class="btn btn-s btn-sm"
+                onclick="this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <script>
+    const ORDER = ['upload', 'analysis', 'results', 'breakdown', 'education', 'dashboard', 'api'];
+
+    function go(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      document.querySelectorAll('.pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.s === name);
+      });
+      if (name === 'dashboard') animCharts();
+    }
+
+    function switchTab(btn, id) {
+      btn.closest('.tab-bar').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function switchLang(btn, id) {
+      btn.closest('.lang-tab').querySelectorAll('.lt').forEach(t => t.classList.remove('on'));
+      btn.classList.add('on');
+      ['lc-py', 'lc-curl', 'lc-js'].forEach(i => {
+        const el = document.getElementById(i);
+        if (el) { el.style.display = i === id ? 'block' : 'none'; el.classList.toggle('active', i === id); }
+      });
+    }
+
+    function animCharts() {
+      document.querySelectorAll('.chart-fill').forEach(el => {
+        el.style.width = (el.dataset.w || '0%');
+      });
+    }
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    let busy = false;
+
+    async function animBar(id, target, ms) {
+      const bar = document.getElementById('bar-' + id);
+      const pct = document.getElementById('pct-' + id);
+      const st = document.getElementById('st-' + id);
+      if (st) st.textContent = 'Analysing...';
+      const t0 = Date.now();
+      await new Promise(res => {
+        const tick = () => {
+          const prog = Math.min((Date.now() - t0) / ms, 1), v = Math.round(prog * target);
+          if (bar) bar.style.width = v + '%';
+          if (pct) pct.textContent = v + '%';
+          prog < 1 ? requestAnimationFrame(tick) : res();
+        };
+        requestAnimationFrame(tick);
+      });
+      if (st) st.textContent = target > 20 ? 'Signals detected' : 'No signals detected';
+    }
+
+    async function runDemo() {
+      if (busy) return; busy = true;
+      ['image', 'audio', 'text', 'video'].forEach(m => {
+        const b = document.getElementById('bar-' + m), p = document.getElementById('pct-' + m), s = document.getElementById('st-' + m);
+        if (b) b.style.width = '0%'; if (p) p.textContent = '0%'; if (s) s.textContent = 'Waiting...';
+      });
+      go('analysis');
+      const sub = document.getElementById('analysisSub');
+      if (sub) sub.textContent = 'Initialising multi-modal analysis engine...';
+      await sleep(300);
+      if (sub) sub.textContent = 'Running four detection modules...';
+      await animBar('image', 87, 1700); await sleep(100);
+      await animBar('audio', 12, 1100); await sleep(100);
+      await animBar('text', 8, 900); await sleep(100);
+      await animBar('video', 4, 700);
+      if (sub) sub.textContent = 'Analysis complete.';
+      await sleep(600);
+      go('results');
+      const arc = document.getElementById('gaugeFill');
+      const num = document.getElementById('gaugeNum');
+      const C = 2 * Math.PI * 78, TARGET = 82;
+      if (arc) { arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C - (TARGET / 100) * C; arc.style.stroke = TARGET > 60 ? 'var(--bad)' : TARGET > 35 ? 'var(--warn)' : 'var(--ok)'; }
+      let cur = 0; const t = setInterval(() => { cur = Math.min(cur + 1, TARGET); if (num) num.textContent = cur + '%'; if (cur >= TARGET) clearInterval(t); }, 22);
+      setTimeout(() => { const sf = document.getElementById('sf-image'); if (sf) sf.style.width = '87%'; }, 400);
+      busy = false;
+    }
+
+    function handleDrop(e) { e.preventDefault(); document.getElementById('dropZone').classList.remove('drag'); runDemo(); }
+
+    function downloadReport() {
+      const ep = document.getElementById('exportPreview');
+      ep.style.display = ep.style.display === 'none' ? 'block' : 'none';
+      const txt = 'DeepDetect Analysis Report\nFile: face_portrait.jpg | Type: Image | Score: 82%\nVerdict: AI GENERATED\nArtifacts:\n  [HIGH] Spectral Checkerboard Artifact\n  [HIGH] Absent Camera Noise Floor\n  [MED]  Eye Reflection Asymmetry\n  [MED]  Over-Smooth Skin Texture\nAnalysed: 22 Feb 2026 | DeepDetect v1.0';
+      const blob = new Blob([txt], { type: 'text/plain' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'deepdetect-report.txt'; a.click();
+    }
+
+    function copyLink() {
+      navigator.clipboard.writeText('DeepDetect Result: 82% AI Generated — face_portrait.jpg | deepdetect.app/r/abc123').then(() => alert('Result summary copied to clipboard!'));
+    }
+
+    function ans(btn, correct) {
+      const g = btn.closest('.opts');
+      g.querySelectorAll('.opt').forEach(b => b.disabled = true);
+      btn.classList.add(correct ? 'ok' : 'no');
+      if (!correct) { g.querySelectorAll('.opt').forEach(b => { if (b.textContent.includes('GAN') || b.textContent.includes('probabilistic') || b.textContent.includes('Grad-CAM')) b.classList.add('ok'); }); }
+    }
+
+    document.querySelectorAll('.chip').forEach(c => {
+      c.addEventListener('click', e => {
+        e.stopPropagation();
+        c.closest('.chips').querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+        c.classList.add('on');
+      });
+    });
+  </script>
+</body>
+
+</html>

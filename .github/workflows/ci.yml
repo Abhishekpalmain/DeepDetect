@@ -1,0 +1,61 @@
+name: CI — DeepDetect Backend
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install system dependencies
+        run: sudo apt-get install -y --no-install-recommends libsndfile1 ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install test dependencies
+        run: pip install httpx pytest pytest-asyncio
+
+      - name: Smoke test — health endpoint
+        run: |
+          uvicorn main:app --host 0.0.0.0 --port 8000 &
+          sleep 3
+          curl -sf http://localhost:8000/api/v1/health | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['status']=='healthy', d"
+          kill %1
+
+      - name: Lint (optional)
+        continue-on-error: true
+        run: pip install ruff && ruff check .
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t deepdetect-backend ./backend
+
+      - name: Verify image starts
+        run: |
+          docker run -d --name dd -p 8000:8000 deepdetect-backend
+          sleep 5
+          curl -sf http://localhost:8000/api/v1/health
+          docker stop dd

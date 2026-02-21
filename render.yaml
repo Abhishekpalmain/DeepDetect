@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: hackhive
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
